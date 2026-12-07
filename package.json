@@ -17,7 +17,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "npm run generate -w packages/db",
+    "db:migrate": "npm run migrate -w packages/db",
+    "seed": "npm run seed -w packages/db --"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
