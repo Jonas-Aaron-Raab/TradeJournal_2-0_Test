@@ -1,0 +1,115 @@
+.kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.neuKnopf {
+  background: var(--farbe-primaer);
+  color: white;
+  text-decoration: none;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.meldung {
+  background: var(--farbe-abgeschlossen);
+  color: var(--farbe-abgeschlossen-text);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+}
+
+.leer {
+  background: white;
+  border: 1px dashed var(--farbe-rand);
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+}
+
+.anzahl {
+  color: var(--farbe-text-leise);
+  margin: 0.5rem 0;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tabelle th,
+.tabelle td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--farbe-rand);
+}
+
+.tabelle th {
+  background: var(--farbe-primaer-hell);
+  font-size: 0.85rem;
+}
+
+.name {
+  color: var(--farbe-primaer);
+  font-weight: 600;
+}
+
+.mehrKnopf {
+  display: block;
+  margin: 1rem auto;
+  padding: 0.55rem 1.2rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--farbe-rand);
+  background: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Auf schmalen Bildschirmen wird jede Zeile zur Karte */
+@media (max-width: 760px) {
+  .tabelle,
+  .tabelle tbody,
+  .tabelle tr,
+  .tabelle td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabelle {
+    border: none;
+    background: none;
+  }
+
+  .tabelle thead {
+    display: none;
+  }
+
+  .tabelle tr {
+    background: white;
+    border: 1px solid var(--farbe-rand);
+    border-radius: 12px;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .tabelle td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: none;
+    padding: 0.25rem 0;
+  }
+
+  .tabelle td::before {
+    content: attr(data-label);
+    color: var(--farbe-text-leise);
+    font-size: 0.85rem;
+  }
+}

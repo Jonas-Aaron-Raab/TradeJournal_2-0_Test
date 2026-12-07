@@ -1,0 +1,38 @@
+/* Globale Styles für die ganze App */
+:root {
+  --farbe-primaer: #1f4e79;
+  --farbe-primaer-hell: #e8f0f8;
+  --farbe-text: #1d2733;
+  --farbe-text-leise: #5b6b7c;
+  --farbe-rand: #d3dbe4;
+  --farbe-hintergrund: #f5f7fa;
+  --farbe-fehler: #b42318;
+  --farbe-offen: #fff4d6;
+  --farbe-offen-text: #7a5a00;
+  --farbe-abgeschlossen: #dcf5e3;
+  --farbe-abgeschlossen-text: #146c2e;
+  --radius: 8px;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--farbe-text);
+  background: var(--farbe-hintergrund);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 360px;
+}
+
+/* Sichtbarer Fokus für Tastaturbedienung */
+:focus-visible {
+  outline: 3px solid #4a90d9;
+  outline-offset: 2px;
+}

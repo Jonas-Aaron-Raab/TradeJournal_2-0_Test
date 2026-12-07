@@ -1,0 +1,202 @@
+# CI/CD für das Trade Journal (Prototyp R1)
+#
+# Ablauf:
+#   1. pruefen  – Lint, Typecheck, Unit- und Integrationstests (mit SQL Server als Service-Container), Build
+#   2. e2e      – Playwright-Test des Demo-Ablaufs gegen "swa start" (lokal im Runner)
+#   3. deploy   – Frontend + API bauen und mit Azure/static-web-apps-deploy hochladen
+#                 (Push auf main -> Produktion, Pull Request -> Vorschau-Umgebung)
+#   4. pr_schliessen – Vorschau-Umgebung löschen, wenn der PR geschlossen wird
+#
+# WICHTIG: Datenbankmigrationen laufen in R1 NICHT in der Pipeline (Firewall der Azure-SQL
+# lässt die wechselnden IPs der GitHub-Runner nicht durch). Siehe docs/DEPLOYMENT.md.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write # für den Kommentar mit der Vorschau-URL
+
+# Hinweis: Das SQL-Passwort unten gilt nur für den Wegwerf-Container in der Pipeline.
+# Es ist KEIN echtes Geheimnis und hat nichts mit der Azure-Datenbank zu tun.
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  pruefen:
+    name: Lint, Typecheck, Tests, Build
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "CiNurTest1!xyz"
+        ports:
+          - 1433:1433
+    env:
+      DATABASE_URL_TEST: "sqlserver://localhost:1433;database=tradejournal_test;user=sa;password={CiNurTest1!xyz};encrypt=true;trustServerCertificate=true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatierung prüfen
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test-Datenbank migrieren
+        # SQL Server braucht nach dem Start ein paar Sekunden -> bis zu 10 Versuche
+        run: |
+          for i in $(seq 1 10); do
+            npm run db:test:migrate && exit 0
+            echo "SQL Server noch nicht bereit, warte 10 s ..."
+            sleep 10
+          done
+          exit 1
+
+      - name: Tests (Unit + Integration)
+        run: npm test
+
+      - name: Build
+        run: |
+          npm run build -w apps/web
+          npm run api:paket
+
+  e2e:
+    name: E2E-Test (Demo-Ablauf)
+    needs: pruefen
+    runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "CiNurTest1!xyz"
+        ports:
+          - 1433:1433
+    env:
+      DATABASE_URL: "sqlserver://localhost:1433;database=tradejournal_e2e;user=sa;password={CiNurTest1!xyz};encrypt=true;trustServerCertificate=true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Abhängigkeiten und Werkzeuge installieren
+        run: |
+          npm ci
+          npm i -g azure-functions-core-tools@4 @azure/static-web-apps-cli
+          npx playwright install --with-deps chromium
+
+      - name: Datenbank migrieren
+        run: |
+          for i in $(seq 1 10); do
+            npx prisma migrate deploy --schema packages/db/prisma/schema.prisma && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - name: Frontend und API bauen
+        run: |
+          npm run build -w apps/web
+          npm run build -w apps/api
+
+      - name: App starten (Functions + SWA-Emulator)
+        run: |
+          # local.settings.json mit der Datenbank aus dem Service-Container erzeugen
+          node -e "const fs=require('fs');const s=JSON.parse(fs.readFileSync('apps/api/local.settings.example.json','utf8'));s.Values.DATABASE_URL=process.env.DATABASE_URL;fs.writeFileSync('apps/api/local.settings.json',JSON.stringify(s,null,2))"
+          (cd apps/api && func start --port 7071 > ../../func.log 2>&1 &)
+          swa start --api-devserver-url http://localhost:7071 > swa.log 2>&1 &
+          # Warten, bis API über den SWA-Proxy antwortet
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4280/api/v1/health && exit 0
+            sleep 3
+          done
+          cat func.log swa.log
+          exit 1
+
+      - name: Playwright
+        run: npm run test:e2e
+
+      - name: Playwright-Bericht hochladen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  deploy:
+    name: Deploy auf Azure Static Web Apps
+    needs: [pruefen, e2e]
+    # Kein Deploy für PRs aus Forks (dort gibt es das Secret nicht)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      # Bei npm-Workspaces scheitert der automatische Build der Deploy-Action oft.
+      # Deshalb bauen wir selbst und setzen unten skip_app_build / skip_api_build.
+      - name: Frontend bauen
+        run: |
+          npm run build -w apps/web
+          # Die SWA-Konfiguration muss im ausgelieferten Ordner liegen
+          cp staticwebapp.config.json apps/web/dist/
+
+      - name: API-Paket bauen (mit node_modules und Prisma-Client)
+        run: npm run api:paket
+
+      - name: Deploy
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: apps/web/dist
+          api_location: deploy/api
+          output_location: ""
+          skip_app_build: true
+          skip_api_build: true
+
+  pr_schliessen:
+    name: Vorschau-Umgebung schließen
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vorschau löschen
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: close

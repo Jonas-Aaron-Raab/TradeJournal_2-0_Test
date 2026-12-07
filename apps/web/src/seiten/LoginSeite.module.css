@@ -1,0 +1,52 @@
+.seite {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.karte {
+  width: 100%;
+  max-width: 400px;
+  background: white;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 12px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.karte h1 {
+  margin-top: 0;
+  color: var(--farbe-primaer);
+}
+
+.knopf {
+  display: block;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--farbe-primaer);
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.knopf:hover {
+  filter: brightness(1.1);
+}
+
+.github {
+  background: #24292f;
+}
+
+.fehler {
+  color: var(--farbe-fehler);
+  font-weight: 600;
+}
+
+.hinweis {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--farbe-text-leise);
+}

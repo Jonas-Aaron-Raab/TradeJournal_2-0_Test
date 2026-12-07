@@ -1,0 +1,17 @@
+# Lokaler SQL Server 2022 für die Entwicklung.
+# Start:  docker compose up -d
+# Das Passwort kommt aus der .env (MSSQL_SA_PASSWORD), siehe .env.example.
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: tj-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD fehlt in der .env}
+    ports:
+      - "1433:1433"
+    volumes:
+      - tj-sql-daten:/var/opt/mssql
+
+volumes:
+  tj-sql-daten:

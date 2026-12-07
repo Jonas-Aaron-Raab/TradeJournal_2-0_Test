@@ -1,0 +1,122 @@
+// Prisma-Schema für das Trade Journal (Release R1)
+// Datenbank: Azure SQL bzw. lokal SQL Server 2022 im Docker-Container.
+//
+// Hinweise:
+// - SQL Server kennt in Prisma keine Enums. Felder wie "status" oder "art"
+//   sind deshalb Strings. Die erlaubten Werte prüft das Backend und zusätzlich
+//   ein CHECK-Constraint in der Migration.
+// - SQL Server erlaubt keine "mehrfachen Cascade-Pfade". Deshalb löscht nur
+//   Benutzer -> Trade kaskadierend. Strategie und Schlagwort stehen auf NoAction
+//   (Kontolöschung kommt erst in R2 und wird dann im Code erledigt).
+
+generator client {
+  provider = "prisma-client-js"
+  // "native" für den eigenen Rechner, die anderen für Azure Functions (Linux)
+  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Benutzer {
+  id             String   @id @default(uuid()) @db.UniqueIdentifier
+  provider       String   @db.NVarChar(20)
+  providerUserId String   @db.NVarChar(200)
+  anzeigename    String   @db.NVarChar(200)
+  erstelltAm     DateTime @default(now()) @db.DateTime2
+
+  strategien    Strategie[]
+  schlagwoerter Schlagwort[]
+  trades        Trade[]
+
+  // Ein Konto ist eindeutig über Anbieter + ID beim Anbieter
+  @@unique([provider, providerUserId])
+}
+
+// Wertpapiere gelten für alle Benutzer gemeinsam
+model Wertpapier {
+  id     String  @id @default(uuid()) @db.UniqueIdentifier
+  isin   String  @unique @db.NVarChar(12)
+  symbol String? @db.NVarChar(20)
+  name   String  @db.NVarChar(200)
+  art    String  @default("AKTIE") @db.NVarChar(10) // AKTIE, ETF, FONDS, ANLEIHE, SONSTIGES
+
+  trades Trade[]
+}
+
+model Strategie {
+  id             String  @id @default(uuid()) @db.UniqueIdentifier
+  benutzerId     String  @db.UniqueIdentifier
+  name           String  @db.NVarChar(100)
+  einstiegsregel String? @db.NVarChar(1000)
+  ausstiegsregel String? @db.NVarChar(1000)
+
+  benutzer Benutzer @relation(fields: [benutzerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  trades   Trade[]
+
+  @@unique([benutzerId, name])
+}
+
+model Schlagwort {
+  id         String @id @default(uuid()) @db.UniqueIdentifier
+  benutzerId String @db.UniqueIdentifier
+  name       String @db.NVarChar(30)
+  // Name in Kleinbuchstaben, damit "Tech" und "tech" dasselbe Schlagwort sind
+  nameKlein  String @db.NVarChar(30)
+
+  benutzer Benutzer          @relation(fields: [benutzerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  trades   TradeSchlagwort[]
+
+  @@unique([benutzerId, nameKlein])
+}
+
+// Verknüpfungstabelle Trade <-> Schlagwort (n:m)
+model TradeSchlagwort {
+  tradeId      String @db.UniqueIdentifier
+  schlagwortId String @db.UniqueIdentifier
+
+  trade      Trade      @relation(fields: [tradeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  schlagwort Schlagwort @relation(fields: [schlagwortId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([tradeId, schlagwortId])
+}
+
+model Trade {
+  id           String  @id @default(uuid()) @db.UniqueIdentifier
+  benutzerId   String  @db.UniqueIdentifier
+  wertpapierId String  @db.UniqueIdentifier
+  strategieId  String? @db.UniqueIdentifier
+
+  stueckzahl    Decimal   @db.Decimal(18, 6)
+  kaufdatum     DateTime  @db.Date
+  kaufkurs      Decimal   @db.Decimal(18, 4)
+  verkaufsdatum DateTime? @db.Date
+  verkaufskurs  Decimal?  @db.Decimal(18, 4)
+  gebuehren     Decimal   @default(0) @db.Decimal(18, 2)
+
+  status      String   @default("OFFEN") @db.VarChar(13) // OFFEN oder ABGESCHLOSSEN, setzt nur das Backend
+  ergebnisAbs Decimal? @db.Decimal(18, 2) // in R1 immer null
+  ergebnisPct Decimal? @db.Decimal(9, 4) // in R1 immer null
+
+  // Verkaufsdatum, falls vorhanden, sonst Kaufdatum (für Sortierung und Filter)
+  bezugsdatum DateTime @db.Date
+
+  handelsgrund String? @db.NVarChar(500)
+  bemerkung    String? @db.NVarChar(2000)
+  quelle       String  @default("MANUELL") @db.VarChar(10)
+
+  version     Int      @default(1) // optimistische Sperre (ETag)
+  erstelltAm  DateTime @default(now()) @db.DateTime2
+  geaendertAm DateTime @updatedAt @db.DateTime2
+
+  benutzer      Benutzer          @relation(fields: [benutzerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  wertpapier    Wertpapier        @relation(fields: [wertpapierId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  strategie     Strategie?        @relation(fields: [strategieId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  schlagwoerter TradeSchlagwort[]
+
+  @@index([benutzerId, bezugsdatum(sort: Desc)])
+  @@index([benutzerId, wertpapierId])
+  @@index([benutzerId, status])
+}

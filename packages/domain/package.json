@@ -1,0 +1,16 @@
+{
+  "name": "@tj/domain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fachlogik und Prüfregeln (ohne Azure-Abhängigkeit)",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "zod": "^3.25.76"
+  }
+}

@@ -1,0 +1,29 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Ergebnisse
+dist/
+deploy/
+*.tsbuildinfo
+
+# Geheimnisse und lokale Konfiguration (NIE einchecken!)
+.env
+.env.*
+!.env.example
+local.settings.json
+
+# Testergebnisse
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Azure Functions / SWA
+.azurite/
+__azurite_*
+__blobstorage__/
+__queuestorage__/
+
+# Sonstiges
+.DS_Store
+*.log

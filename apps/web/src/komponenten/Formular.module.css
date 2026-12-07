@@ -1,0 +1,187 @@
+/* Styles für das Trade-Formular und seine Teile */
+.formular {
+  background: white;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 12px;
+  padding: 1rem;
+  max-width: 760px;
+}
+
+.gruppe {
+  border: 1px solid var(--farbe-rand);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.gruppe legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+/* Mehrere Felder nebeneinander, auf dem Handy untereinander */
+.reihe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0 1rem;
+}
+
+.feld {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+  position: relative;
+}
+
+.label {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
+}
+
+.leise {
+  color: var(--farbe-text-leise);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.feld input,
+.feld select,
+.feld textarea {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 6px;
+  background: white;
+  width: 100%;
+}
+
+.feld input[aria-invalid="true"],
+.feld textarea[aria-invalid="true"] {
+  border-color: var(--farbe-fehler);
+  background: #fff8f7;
+}
+
+.fehler {
+  color: var(--farbe-fehler);
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.fehler::before {
+  content: "⚠ ";
+}
+
+.gewaehlt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 6px;
+  background: var(--farbe-primaer-hell);
+}
+
+.vorschlaege {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 6px;
+  background: white;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.vorschlaege button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vorschlaege button:hover,
+.vorschlaege button:focus {
+  background: var(--farbe-primaer-hell);
+}
+
+.chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0 0 0.4rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--farbe-primaer-hell);
+  border-radius: 999px;
+  padding: 0.15rem 0.3rem 0.15rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.chip button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.35rem;
+  border-radius: 50%;
+}
+
+.kleinerKnopf {
+  align-self: flex-start;
+  margin-top: 0.35rem;
+  border: none;
+  background: none;
+  color: var(--farbe-primaer);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.2rem 0;
+}
+
+.aktionen {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.hauptKnopf,
+.zweitKnopf {
+  font: inherit;
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.hauptKnopf {
+  background: var(--farbe-primaer);
+  color: white;
+  border: 1px solid var(--farbe-primaer);
+  font-weight: 600;
+}
+
+.hauptKnopf:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.zweitKnopf {
+  background: white;
+  border: 1px solid var(--farbe-rand);
+}

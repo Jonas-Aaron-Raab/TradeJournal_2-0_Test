@@ -1,0 +1,56 @@
+.kopf {
+  background: var(--farbe-primaer);
+  color: white;
+}
+
+.nav {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 1rem;
+}
+
+.logo {
+  font-weight: 700;
+  margin-right: 0.5rem;
+}
+
+.link,
+.aktiv,
+.abmelden {
+  color: white;
+  text-decoration: none;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+}
+
+.link:hover,
+.abmelden:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.aktiv {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.abstand {
+  flex: 1;
+}
+
+.name {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.abmelden {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.inhalt {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem;
+}
