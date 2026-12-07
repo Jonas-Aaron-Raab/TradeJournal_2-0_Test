@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./komponenten/Layout";
 import LoginSeite from "./seiten/LoginSeite";
 import JournalSeite from "./seiten/JournalSeite";
+import NeuerTradeSeite from "./seiten/NeuerTradeSeite";
+import TradeDetailSeite from "./seiten/TradeDetailSeite";
 import NichtGefundenSeite from "./seiten/NichtGefundenSeite";
 
 // Alle Seiten der App.
@@ -14,6 +16,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Navigate to="/journal" replace />} />
           <Route path="/journal" element={<JournalSeite />} />
+          <Route path="/trades/neu" element={<NeuerTradeSeite />} />
+          <Route path="/trades/:id" element={<TradeDetailSeite />} />
           <Route path="*" element={<NichtGefundenSeite />} />
         </Route>
       </Routes>

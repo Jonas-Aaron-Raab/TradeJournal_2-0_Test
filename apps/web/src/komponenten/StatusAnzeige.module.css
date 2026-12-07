@@ -1,0 +1,18 @@
+.status {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.offen {
+  background: var(--farbe-offen);
+  color: var(--farbe-offen-text);
+}
+
+.abgeschlossen {
+  background: var(--farbe-abgeschlossen);
+  color: var(--farbe-abgeschlossen-text);
+}

@@ -5,8 +5,6 @@
       "appLocation": "apps/web",
       "outputLocation": "dist",
       "apiLocation": "apps/api",
-      "appDevserverUrl": "http://localhost:5173",
-      "run": "npm run dev",
       "swaConfigLocation": ".",
       "port": 4280
     }
