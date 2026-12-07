@@ -20,7 +20,8 @@
     "test": "vitest run",
     "postinstall": "npm run generate -w packages/db",
     "db:migrate": "npm run migrate -w packages/db",
-    "seed": "npm run seed -w packages/db --"
+    "seed": "npm run seed -w packages/db --",
+    "db:test:migrate": "node scripts/test-db-migrieren.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

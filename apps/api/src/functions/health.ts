@@ -1,15 +1,20 @@
 import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
+import { prisma } from "@tj/db";
 
 // GET /api/v1/health
-// Prüft, ob die API läuft. Braucht keine Anmeldung.
+// Prüft, ob API und Datenbank erreichbar sind. Braucht keine Anmeldung.
+// Tipp: Vor der Präsentation aufrufen, damit die pausierte Azure-SQL-Datenbank aufwacht.
 export async function health(
   _req: HttpRequest,
-  _context: InvocationContext,
+  context: InvocationContext,
 ): Promise<HttpResponseInit> {
-  return {
-    status: 200,
-    jsonBody: { status: "ok" },
-  };
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return { status: 200, jsonBody: { status: "ok", datenbank: "ok" } };
+  } catch {
+    context.warn("Health-Check: Datenbank nicht erreichbar");
+    return { status: 503, jsonBody: { status: "fehler", datenbank: "nicht erreichbar" } };
+  }
 }
 
 app.http("health", {

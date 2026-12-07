@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     include: ["packages/**/*.test.ts", "apps/**/*.test.ts", "apps/**/*.test.tsx"],
     exclude: ["**/node_modules/**", "tests/e2e/**"],
+    setupFiles: ["./vitest.setup.ts"],
     fileParallelism: false,
     testTimeout: 30000,
     hookTimeout: 60000,

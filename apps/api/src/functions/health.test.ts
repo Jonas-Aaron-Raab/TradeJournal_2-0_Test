@@ -1,12 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { HttpRequest, InvocationContext } from "@azure/functions";
 import { health } from "./health";
+import { anfrage, kontext, HAT_TEST_DB } from "../test/hilfen";
 
-describe("GET /api/v1/health", () => {
-  it("antwortet mit 200 und status ok", async () => {
-    const req = new HttpRequest({ method: "GET", url: "http://localhost/api/v1/health" });
-    const antwort = await health(req, new InvocationContext());
+describe.skipIf(!HAT_TEST_DB)("GET /api/v1/health (Integration)", () => {
+  it("antwortet mit 200, wenn die Datenbank erreichbar ist", async () => {
+    const antwort = await health(anfrage({ pfad: "/v1/health" }), kontext());
     expect(antwort.status).toBe(200);
-    expect(antwort.jsonBody).toEqual({ status: "ok" });
+    expect(antwort.jsonBody).toEqual({ status: "ok", datenbank: "ok" });
   });
 });

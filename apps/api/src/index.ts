@@ -2,3 +2,4 @@
 // Jede Datei in ./functions registriert ihre Endpunkte mit app.http(...).
 // Hier werden einfach alle Dateien einmal importiert, damit esbuild sie mit einpackt.
 import "./functions/health";
+import "./functions/me";
