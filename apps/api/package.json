@@ -12,7 +12,8 @@
   "dependencies": {
     "@azure/functions": "^4.8.0",
     "@tj/db": "*",
-    "@tj/domain": "*"
+    "@tj/domain": "*",
+    "decimal": {}
   },
   "devDependencies": {
     "esbuild": "^0.25.0"

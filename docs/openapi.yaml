@@ -1,0 +1,331 @@
+openapi: 3.1.0
+info:
+  title: Trade Journal API (Release R1)
+  version: 1.0.0
+  description: |
+    REST-API des Trade Journals für den Prototyp R1.
+    - Anmeldung über Azure Static Web Apps (Sitzungs-Cookie). Die API liest die Identität
+      ausschließlich aus dem Header `x-ms-client-principal`, den SWA setzt.
+    - Beträge als String mit Punkt (`"110.00"`), Datum als `YYYY-MM-DD`, Feldnamen in camelCase.
+    - Fehler im Format Problem Details (RFC 9457).
+    - Trades anderer Benutzer liefern immer 404 (nie 403).
+servers:
+  - url: /api/v1
+security:
+  - swaSession: []
+paths:
+  /health:
+    get:
+      summary: API und Datenbank erreichbar (ohne Anmeldung)
+      security: []
+      responses:
+        "200":
+          description: alles in Ordnung
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  datenbank: { type: string, example: ok }
+        "503":
+          description: Datenbank nicht erreichbar
+  /me:
+    get:
+      summary: Profil lesen; beim ersten Aufruf Benutzer und Standardstrategien anlegen
+      responses:
+        "200":
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profil" }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+  /trades:
+    get:
+      summary: Eigene Trades, sortiert nach Bezugsdatum absteigend
+      parameters:
+        - name: seite
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: groesse
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: eine Seite der Trades
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  eintraege:
+                    type: array
+                    items: { $ref: "#/components/schemas/Trade" }
+                  seite: { type: integer }
+                  groesse: { type: integer }
+                  gesamt: { type: integer }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+    post:
+      summary: Trade anlegen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TradeEingabe" }
+      responses:
+        "201":
+          description: angelegt
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Trade" }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+        "422": { $ref: "#/components/responses/Validierung" }
+  /trades/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: Trade lesen
+      responses:
+        "200":
+          description: der Trade
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Trade" }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+        "404": { $ref: "#/components/responses/NichtGefunden" }
+    put:
+      summary: Trade ändern oder abschließen
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: ETag aus dem letzten GET, z. B. "v7"
+          schema: { type: string, example: '"v7"' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TradeEingabe" }
+      responses:
+        "200":
+          description: geändert
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Trade" }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+        "404": { $ref: "#/components/responses/NichtGefunden" }
+        "412":
+          description: Version veraltet (Trade wurde inzwischen geändert)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/Validierung" }
+        "428":
+          description: Header If-Match fehlt
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    delete:
+      summary: Trade löschen
+      responses:
+        "204": { description: gelöscht }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+        "404": { $ref: "#/components/responses/NichtGefunden" }
+  /wertpapiere:
+    get:
+      summary: Wertpapiere nach Name, ISIN oder Symbol suchen (max. 10 Treffer)
+      parameters:
+        - name: suche
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Treffer
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items: { $ref: "#/components/schemas/Wertpapier" }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+  /schlagwoerter:
+    get:
+      summary: Vorschläge aus den eigenen Schlagwörtern (max. 10)
+      parameters:
+        - name: prefix
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Vorschläge
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+  /strategien:
+    get:
+      summary: Eigene Strategien
+      responses:
+        "200":
+          description: Strategien
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Strategie" }
+        "401": { $ref: "#/components/responses/NichtAngemeldet" }
+components:
+  securitySchemes:
+    swaSession:
+      type: apiKey
+      in: cookie
+      name: StaticWebAppsAuthCookie
+      description: Sitzungs-Cookie der integrierten Anmeldung von Azure Static Web Apps
+  headers:
+    ETag:
+      description: Version des Trades für die optimistische Sperre
+      schema: { type: string, example: '"v8"' }
+  responses:
+    NichtAngemeldet:
+      description: nicht angemeldet
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NichtGefunden:
+      description: unbekannt oder gehört einem anderen Benutzer
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Validierung:
+      description: Eingaben ungültig
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: https://tradejournal/probleme/validierung
+            title: Eingaben sind ungültig
+            status: 422
+            errors:
+              - feld: verkaufsdatum
+                code: VERKAUF_VOR_KAUF
+                meldung: Der Verkauf liegt vor dem Kauf (14.11.2026).
+  schemas:
+    Betrag:
+      type: string
+      pattern: '^-?\d+(\.\d+)?$'
+      example: "110.00"
+    Datum:
+      type: string
+      format: date
+      example: "2026-12-03"
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [feld, code, meldung]
+            properties:
+              feld: { type: string }
+              code: { type: string }
+              meldung: { type: string }
+    Profil:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        anzeigename: { type: string }
+        provider: { type: string, example: github }
+        erstelltAm: { type: string, format: date-time }
+    Wertpapier:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        isin: { type: string, example: DE0007164600 }
+        symbol: { type: [string, "null"] }
+        name: { type: string, example: SAP SE }
+        art: { type: string, enum: [AKTIE, ETF, FONDS, ANLEIHE, SONSTIGES] }
+    Strategie:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Breakout }
+        einstiegsregel: { type: [string, "null"] }
+        ausstiegsregel: { type: [string, "null"] }
+    TradeEingabe:
+      type: object
+      description: |
+        Entweder `wertpapierId` (vorhandenes Wertpapier) oder `isin` + `wertpapierName`
+        (unbekanntes Wertpapier wird nach Prüfziffernkontrolle angelegt).
+        `verkaufsdatum` und `verkaufskurs` nur gemeinsam. Der Status wird nicht angenommen.
+      required: [stueckzahl, kaufdatum, kaufkurs]
+      properties:
+        wertpapierId: { type: [string, "null"], format: uuid }
+        isin: { type: [string, "null"], minLength: 12, maxLength: 12 }
+        wertpapierName: { type: [string, "null"], maxLength: 200 }
+        stueckzahl: { $ref: "#/components/schemas/Betrag" }
+        kaufdatum: { $ref: "#/components/schemas/Datum" }
+        kaufkurs: { $ref: "#/components/schemas/Betrag" }
+        verkaufsdatum: { type: [string, "null"], format: date }
+        verkaufskurs: { type: [string, "null"] }
+        gebuehren: { type: string, default: "0.00" }
+        strategieId: { type: [string, "null"], format: uuid }
+        handelsgrund: { type: [string, "null"], maxLength: 500 }
+        bemerkung: { type: [string, "null"], maxLength: 2000 }
+        schlagwoerter:
+          type: array
+          maxItems: 10
+          items: { type: string, maxLength: 30, pattern: '^[\p{L}\p{N}-]+$' }
+    Trade:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        wertpapierId: { type: string, format: uuid }
+        wertpapier: { $ref: "#/components/schemas/Wertpapier" }
+        stueckzahl: { $ref: "#/components/schemas/Betrag" }
+        kaufdatum: { $ref: "#/components/schemas/Datum" }
+        kaufkurs: { $ref: "#/components/schemas/Betrag" }
+        verkaufsdatum: { type: [string, "null"], format: date }
+        verkaufskurs: { type: [string, "null"] }
+        gebuehren: { $ref: "#/components/schemas/Betrag" }
+        status: { type: string, enum: [OFFEN, ABGESCHLOSSEN] }
+        ergebnisAbs: { type: "null", description: in R1 immer null }
+        ergebnisPct: { type: "null", description: in R1 immer null }
+        bezugsdatum: { $ref: "#/components/schemas/Datum" }
+        strategieId: { type: [string, "null"], format: uuid }
+        strategie:
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+        handelsgrund: { type: [string, "null"] }
+        bemerkung: { type: [string, "null"] }
+        schlagwoerter:
+          type: array
+          items: { type: string }
+        quelle: { type: string, enum: [MANUELL] }
+        version: { type: integer }
+        erstelltAm: { type: string, format: date-time }
+        geaendertAm: { type: string, format: date-time }
