@@ -1,0 +1,22 @@
+.laden {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--farbe-text-leise);
+  padding: 1rem 0;
+}
+
+.kreis {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--farbe-rand);
+  border-top-color: var(--farbe-primaer);
+  border-radius: 50%;
+  animation: drehen 0.8s linear infinite;
+}
+
+@keyframes drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}

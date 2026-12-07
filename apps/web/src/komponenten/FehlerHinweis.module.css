@@ -1,0 +1,22 @@
+.box {
+  border: 1px solid #f1b5b0;
+  background: #fdecea;
+  color: var(--farbe-fehler);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.box p {
+  margin: 0;
+}
+
+.knopf {
+  margin-top: 0.5rem;
+  background: white;
+  border: 1px solid var(--farbe-fehler);
+  color: var(--farbe-fehler);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+}

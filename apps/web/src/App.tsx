@@ -1,6 +1,22 @@
-import Startseite from "./seiten/Startseite";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./komponenten/Layout";
+import LoginSeite from "./seiten/LoginSeite";
+import JournalSeite from "./seiten/JournalSeite";
+import NichtGefundenSeite from "./seiten/NichtGefundenSeite";
 
-// Haupt-Komponente. Das Routing kommt in Paket 6 dazu.
+// Alle Seiten der App.
+// /login ist öffentlich, alles unter <Layout> braucht eine Anmeldung.
 export default function App() {
-  return <Startseite />;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginSeite />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/journal" replace />} />
+          <Route path="/journal" element={<JournalSeite />} />
+          <Route path="*" element={<NichtGefundenSeite />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
 }
