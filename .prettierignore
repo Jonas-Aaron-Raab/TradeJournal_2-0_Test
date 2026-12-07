@@ -1,0 +1,11 @@
+node_modules
+dist
+deploy
+coverage
+playwright-report
+test-results
+docs/*.pdf
+docs/agent
+packages/db/prisma/migrations
+package-lock.json
+*.md

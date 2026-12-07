@@ -1,0 +1,19 @@
+{
+  "name": "@tj/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Azure Functions (HTTP-Endpunkte) für das Trade Journal",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.js --external:@azure/functions --external:@prisma/client --external:.prisma",
+    "start": "npm run build && func start",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.8.0",
+    "@tj/domain": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
