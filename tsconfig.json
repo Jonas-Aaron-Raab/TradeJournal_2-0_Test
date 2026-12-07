@@ -1,0 +1,10 @@
+{
+  // TypeScript-Prüfung für die Dateien im Wurzelordner (Tests, Konfiguration).
+  // Die Pakete unter apps/* und packages/* haben jeweils ihre eigene tsconfig.json.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["playwright.config.ts", "vitest.config.ts", "vitest.setup.ts", "tests/e2e"]
+}

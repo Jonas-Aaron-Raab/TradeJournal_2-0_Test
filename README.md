@@ -39,19 +39,36 @@ tests/e2e/         Playwright-Tests
 docs/              Pflichtenheft, OpenAPI, Deployment-Anleitung
 ```
 
-### Voraussetzungen
+Ausführliche Anleitung (lokal + Azure): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) ·
+API-Beschreibung: [docs/openapi.yaml](docs/openapi.yaml)
 
-- Node.js 20 LTS (`node -v`)
-- Azure Functions Core Tools v4 und Static Web Apps CLI:
-  `npm i -g azure-functions-core-tools@4 @azure/static-web-apps-cli`
+### Schnellstart
+
+Voraussetzungen: Node.js 20, Docker Desktop,
+`npm i -g azure-functions-core-tools@4 @azure/static-web-apps-cli`
+
+```powershell
+npm install
+copy .env.example .env
+copy apps\api\local.settings.example.json apps\api\local.settings.json
+docker compose up -d
+npm run db:migrate
+npm run seed -- --provider github --provider-user-id demo-user-1
+npm run build
+swa start                      # http://localhost:4280
+```
 
 ### Wichtige Befehle
 
 | Befehl | Was passiert |
 |---|---|
-| `npm install` | alle Abhängigkeiten installieren |
 | `npm run lint` | ESLint über das ganze Repo |
 | `npm run typecheck` | TypeScript-Prüfung aller Pakete |
 | `npm test` | Unit- und Integrationstests (Vitest) |
+| `npm run test:e2e` | Playwright-Test des Demo-Ablaufs (braucht `swa start`) |
 | `npm run build` | Frontend und API bauen |
-| `swa start` | Frontend, API und Anmeldung lokal starten (http://localhost:4280) |
+| `npm run db:migrate` | Prisma-Migrationen lokal anwenden |
+| `npm run db:test:migrate` | Test-Datenbank für die Integrationstests migrieren |
+| `npm run seed -- --provider <p> --provider-user-id <id>` | 7 Mustertrades für ein Konto anlegen |
+| `npm run api:paket` | Deploy-Paket der API bauen (`deploy/api`) |
+| `swa start` | Frontend, API und Anmeldung lokal (http://localhost:4280) |

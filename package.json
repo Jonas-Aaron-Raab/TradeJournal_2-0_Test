@@ -16,15 +16,20 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "postinstall": "npm run generate -w packages/db",
     "db:migrate": "npm run migrate -w packages/db",
     "seed": "npm run seed -w packages/db --",
-    "db:test:migrate": "node scripts/test-db-migrieren.mjs"
+    "db:test:migrate": "node scripts/test-db-migrieren.mjs",
+    "test:e2e": "playwright test",
+    "dev:web:watch": "npm run build -w apps/web -- --watch",
+    "api:paket": "node scripts/api-paket-bauen.mjs",
+    "db:generate": "npm run generate -w packages/db"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.65.0",
     "@types/node": "^20.19.0",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^5.2.0",
