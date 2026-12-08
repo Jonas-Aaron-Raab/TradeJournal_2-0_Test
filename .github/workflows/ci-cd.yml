@@ -168,9 +168,9 @@ jobs:
         run: npm ci
 
       # Bei npm-Workspaces scheitert der automatische Build der Deploy-Action oft.
-      # Deshalb bauen wir selbst und setzen unten skip_app_build.
-      # (skip_api_build kennt die Action nicht – sie macht im API-Ordner noch ein
-      #  "npm install", deshalb legt api:paket dort eine .npmrc mit ignore-scripts an.)
+      # Deshalb bauen wir selbst und setzen unten skip_app_build / skip_api_build.
+      # Hinweis: GitHub warnt bei skip_api_build ("Unexpected input"). Die Option wird
+      # trotzdem an Azure weitergegeben und ist nötig – ohne sie ist die API nicht erreichbar (404).
       - name: Frontend bauen
         run: |
           npm run build -w apps/web
@@ -190,6 +190,7 @@ jobs:
           api_location: deploy/api
           output_location: ""
           skip_app_build: true
+          skip_api_build: true
 
   pr_schliessen:
     name: Vorschau-Umgebung schließen
